@@ -227,8 +227,8 @@ defmodule AxonOnnx.Shared do
       |> Axon.dense(units, name: output_name)
       |> Axon.multiply(Axon.constant(alpha, name: "gemm_alpha"))
     else
-      kernel_param = Axon.param("kernel", &Axon.Shape.dense_kernel(&1, units))
-      bias_param = Axon.param("bias", &Axon.Shape.dense_bias(&1, units))
+      kernel_param = Axon.param("kernel", &dense_kernel_shape(&1, units))
+      bias_param = Axon.param("bias", fn _shape -> {units} end)
       alpha = Nx.backend_copy(alpha, Nx.Defn.Expr)
       beta = Nx.backend_copy(beta, Nx.Defn.Expr)
 
@@ -239,6 +239,10 @@ defmodule AxonOnnx.Shared do
 
       Axon.layer(fun, [inp, kernel_param, bias_param], name: output_name, op_name: :gemm)
     end
+  end
+
+  defp dense_kernel_shape(input_shape, units) do
+    {List.last(Tuple.to_list(input_shape)), units}
   end
 
   def instance_normalization(input, scale, bias, opts \\ []) do
