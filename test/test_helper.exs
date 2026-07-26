@@ -274,29 +274,33 @@ cases_path = Path.join([__DIR__], "cases")
 Logger.info("Generating ONNX test cases...")
 
 if not File.exists?(cases_path) do
-  # Generate cases
-  # requires onnx python package: pip3 install onnx
-  System.cmd("backend-test-tools", ["generate-data"])
+  if System.find_executable("backend-test-tools") do
+    # Generate cases
+    # requires onnx python package: pip3 install onnx
+    System.cmd("backend-test-tools", ["generate-data"])
 
-  # Get cases path
-  {path, _} =
-    System.cmd("python3", [
-      "-c",
-      "from onnx.backend import test; import os; print(os.path.dirname(test.__file__), end='', sep='')"
-    ])
+    # Get cases path
+    {path, _} =
+      System.cmd("python3", [
+        "-c",
+        "from onnx.backend import test; import os; print(os.path.dirname(test.__file__), end='', sep='')"
+      ])
 
-  path = Path.join([path, "data"])
+    path = Path.join([path, "data"])
 
-  # Move all to test directory
-  File.mkdir_p!(cases_path)
+    # Move all to test directory
+    File.mkdir_p!(cases_path)
 
-  path
-  |> File.ls!()
-  |> Enum.each(fn base_path ->
-    src = Path.join([path, base_path])
-    dst = Path.join([cases_path, base_path])
-    File.cp_r!(src, dst)
-  end)
+    path
+    |> File.ls!()
+    |> Enum.each(fn base_path ->
+      src = Path.join([path, base_path])
+      dst = Path.join([cases_path, base_path])
+      File.cp_r!(src, dst)
+    end)
+  else
+    Logger.warning("Skipping ONNX test case generation; backend-test-tools is not available")
+  end
 end
 
 Logger.info("Finished generating test cases")

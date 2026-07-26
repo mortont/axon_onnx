@@ -1446,7 +1446,7 @@ defmodule AxonOnnx.Deserialize do
             |> Axon.get_inputs()
             |> Map.new(fn {k, v} -> {k, Nx.broadcast(0.0, v)} end)
 
-          shape = Axon.get_output_shape(input, layer_inputs)
+          shape = input |> Axon.get_output_shape(layer_inputs) |> template_shape()
           template = Nx.template(shape, {:f, 32})
           Axon.constant(fun.(template, []), name: output_name)
       end
@@ -2472,4 +2472,7 @@ defmodule AxonOnnx.Deserialize do
     end)
     |> List.to_tuple()
   end
+
+  defp template_shape(%Nx.Tensor{} = template), do: Nx.shape(template)
+  defp template_shape(shape) when is_tuple(shape), do: shape
 end
